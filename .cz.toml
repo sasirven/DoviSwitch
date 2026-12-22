@@ -1,0 +1,7 @@
+[tool.commitizen]
+name = "cz_light_gitmoji"
+version = "0.1.0"
+tag_format = "v$version"
+version_scheme = "semver"
+version_provider = "commitizen"
+version_files = ['Directory.Build.props:^\s*<Version>']

@@ -1,0 +1,5 @@
+# actionlint 1.7.12 predates GitHub's `uses: $/...` self-repository syntax (rhysd/actionlint#711).
+paths:
+  .github/workflows/**/*.yml:
+    ignore:
+      - '"\$/\.github/'
