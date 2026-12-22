@@ -1,3 +1,4 @@
+global using DoviSwitch.Config;
 global using DoviSwitch.Core.Display;
 global using DoviSwitch.Tests.Support;
 global using TUnit.Assertions.Enums;
