@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- The LibraryImport source generator emits unsafe marshalling stubs. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit"/>
+    <PackageReference Include="TUnit.Mocks"/>
+    <PackageReference Include="TUnit.Mocks.Logging"/>
+    <PackageReference Include="TngTech.ArchUnitNET.TUnit"/>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing"/>
+    <ProjectReference Include="..\..\src\DoviSwitch\DoviSwitch.csproj"/>
+    <PackageReference Update="Meziantou.Analyzer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
+    <PackageReference Update="Roslynator.Analyzers" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
+  </ItemGroup>
+
+</Project>

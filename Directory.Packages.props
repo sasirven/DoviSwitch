@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.371" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.355" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
+    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
+    <PackageVersion Include="TUnit" Version="1.92.1" />
+    <PackageVersion Include="TUnit.Mocks" Version="1.92.1" />
+    <PackageVersion Include="TUnit.Mocks.Logging" Version="1.92.1" />
+    <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
+  </ItemGroup>
+</Project>
