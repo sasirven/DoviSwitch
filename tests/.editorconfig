@@ -1,0 +1,11 @@
+root = false
+
+[*.cs]
+# Test fixtures own their StringWriters, mocks and temporary resources for the lifetime of one test.
+dotnet_diagnostic.CA1001.severity = none
+dotnet_diagnostic.CA2000.severity = none
+# Tests call loggers directly to arrange log output; performance does not matter there.
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none
+# Hardcoded paths are test data.
+dotnet_diagnostic.S1075.severity = none
