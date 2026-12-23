@@ -1,0 +1,135 @@
+name: SonarQube Cloud (reviewed fork PR)
+
+on:
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Open fork PR number to scan after manual review
+        required: true
+        type: number
+
+permissions: {}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+concurrency:
+  group: sonar-fork-pr-${{ inputs.pull_request }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: "Validate fork PR #${{ inputs.pull_request }}"
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      head_sha: ${{ steps.pr.outputs.head_sha }}
+      head_branch: ${{ steps.pr.outputs.head_branch }}
+      base_branch: ${{ steps.pr.outputs.base_branch }}
+    steps:
+      - name: Read and validate pull request
+        id: pr
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pull_request }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != 'refs/heads/main' ]]; then
+            echo '::error::Run this workflow from the main branch.'
+            exit 1
+          fi
+          if [[ -z "$SONAR_ORGANIZATION" ]]; then
+            echo '::error::Configure SONAR_ORGANIZATION in repository variables.'
+            exit 1
+          fi
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo '::error::The pull request number must be numeric.'
+            exit 1
+          fi
+
+          pr_json="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
+          state="$(jq -r '.state // empty' <<< "$pr_json")"
+          base_ref="$(jq -r '.base.ref // empty' <<< "$pr_json")"
+          base_repo="$(jq -r '.base.repo.full_name // empty' <<< "$pr_json")"
+          head_fork="$(jq -r '.head.repo.fork // false' <<< "$pr_json")"
+          head_repo="$(jq -r '.head.repo.full_name // empty' <<< "$pr_json")"
+          head_sha="$(jq -r '.head.sha // empty' <<< "$pr_json")"
+          head_ref="$(jq -r '.head.ref // empty' <<< "$pr_json")"
+
+          if [[ "$state" != 'open' ]]; then
+            echo '::error::The pull request must be open.'
+            exit 1
+          fi
+          if [[ "$base_ref" != 'main' || "$base_repo" != "$REPOSITORY" ]]; then
+            echo "::error::The pull request must target this repository's main branch."
+            exit 1
+          fi
+          if [[ -z "$head_repo" || "$head_fork" != 'true' || "$head_repo" == "$REPOSITORY" ]]; then
+            echo '::error::This manual workflow is only for pull requests from forks.'
+            exit 1
+          fi
+          if [[ ! "$head_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::The pull request head SHA is invalid.'
+            exit 1
+          fi
+          if [[ ! "$head_ref" =~ ^[A-Za-z0-9._/-]{1,255}$ ]]; then
+            echo '::error::The pull request branch name is invalid.'
+            exit 1
+          fi
+
+          {
+            printf 'head_sha=%s\n' "$head_sha"
+            printf 'head_branch=%s\n' "$head_ref"
+            printf 'base_branch=%s\n' "$base_ref"
+          } >> "$GITHUB_OUTPUT"
+
+  analyze:
+    name: "SonarQube Cloud (PR #${{ inputs.pull_request }} @ ${{ needs.validate.outputs.head_sha }})"
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    # Configure this environment with trusted reviewers so fork code only runs after approval.
+    environment:
+      name: sonar-fork-review
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/pull/${{ inputs.pull_request }}/head
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify checked-out commit matches reviewed SHA
+        shell: pwsh
+        env:
+          EXPECTED_SHA: ${{ needs.validate.outputs.head_sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $actual = (git rev-parse HEAD).Trim()
+          if ($actual -ne $env:EXPECTED_SHA) {
+            throw "PR head moved from $env:EXPECTED_SHA to $actual after validation; review the new commit and re-run."
+          }
+
+      - uses: $/.github/actions/setup-dotnet
+
+      - uses: $/.github/actions/dotnet-validate
+        with:
+          check-format: 'false'
+          check-coverage: 'false'
+          sonar-organization: ${{ vars.SONAR_ORGANIZATION }}
+          sonar-token: ${{ secrets.SONAR_TOKEN }}
+          pr-number: ${{ inputs.pull_request }}
+          pr-branch: ${{ needs.validate.outputs.head_branch }}
+          pr-base: ${{ needs.validate.outputs.base_branch }}
+          pr-sha: ${{ needs.validate.outputs.head_sha }}

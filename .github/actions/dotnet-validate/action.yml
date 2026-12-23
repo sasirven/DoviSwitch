@@ -1,0 +1,131 @@
+name: Validate .NET solution
+description: Run format verification, build, tests with Cobertura coverage, 90% coverage gate, and optional SonarQube Cloud analysis.
+
+inputs:
+  check-format:
+    description: Whether to run dotnet format --verify-no-changes --severity info.
+    required: false
+    default: 'true'
+  check-coverage:
+    description: Whether to enforce the 90% line and branch coverage gate.
+    required: false
+    default: 'true'
+  sonar-organization:
+    description: SonarQube Cloud organization key. Leave empty to skip Sonar analysis.
+    required: false
+    default: ''
+  sonar-token:
+    description: SonarQube Cloud authentication token (required when sonar-organization is set).
+    required: false
+    default: ''
+  pr-number:
+    description: Pull request number (only needed for manual fork PR analysis via workflow_dispatch).
+    required: false
+    default: ''
+  pr-branch:
+    description: Pull request head branch name (used with pr-number).
+    required: false
+    default: ''
+  pr-base:
+    description: Pull request base branch name (used with pr-number).
+    required: false
+    default: ''
+  pr-sha:
+    description: Pull request head commit SHA (used with pr-number).
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Verify formatting and analyzers (including info level)
+      if: inputs.check-format == 'true'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        dotnet format DoviSwitch.sln --verify-no-changes --severity info
+
+    - name: Install pinned SonarScanner
+      if: inputs.sonar-organization != ''
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        dotnet tool install --global dotnet-sonarscanner --version 12.1.0
+
+    - name: Begin Sonar analysis
+      if: inputs.sonar-organization != ''
+      shell: pwsh
+      env:
+        SONAR_ORGANIZATION: ${{ inputs.sonar-organization }}
+        SONAR_TOKEN: ${{ inputs.sonar-token }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        PR_BRANCH: ${{ inputs.pr-branch }}
+        PR_BASE: ${{ inputs.pr-base }}
+        PR_SHA: ${{ inputs.pr-sha }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        if ([string]::IsNullOrWhiteSpace($env:SONAR_TOKEN)) {
+          throw 'SonarQube Cloud organization is set, but the Sonar token secret is empty.'
+        }
+        $scannerArgs = @(
+          'sonarscanner', 'begin'
+          "/k:$($env:SONAR_ORGANIZATION)_DoviSwitch"
+          "/o:$env:SONAR_ORGANIZATION"
+          "/d:sonar.token=$env:SONAR_TOKEN"
+          '/d:sonar.host.url=https://sonarcloud.io'
+          '/d:sonar.exclusions=tests/**'
+          '/d:sonar.cs.cobertura.reportsPaths=TestResults/**/coverage.cobertura.xml'
+          '/d:sonar.qualitygate.wait=true'
+        )
+        if ($env:PR_NUMBER) {
+          $scannerArgs += @(
+            "/d:sonar.pullrequest.key=$env:PR_NUMBER"
+            "/d:sonar.pullrequest.branch=$env:PR_BRANCH"
+            "/d:sonar.pullrequest.base=$env:PR_BASE"
+            "/d:sonar.scm.revision=$env:PR_SHA"
+            "/d:sonar.pullrequest.github.repository=$env:GITHUB_REPOSITORY"
+          )
+        }
+        & dotnet @scannerArgs
+
+    - name: Build
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        dotnet build DoviSwitch.sln -c Release
+
+    - name: Test with coverage
+      # Real-time ETW tests need 'Performance Log Users' membership; hosted runners are elevated.
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        dotnet test --solution DoviSwitch.sln -c Release --no-build --results-directory TestResults --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --coverage-settings tests/DoviSwitch.Tests/coverage.config
+
+    - name: Require 90% line and branch coverage
+      if: inputs.check-coverage == 'true'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $report = Get-ChildItem TestResults -Recurse -Filter coverage.cobertura.xml | Select-Object -First 1
+        if (-not $report) { throw 'No coverage report produced.' }
+        $coverage = ([xml](Get-Content $report.FullName)).coverage
+        foreach ($metric in 'line', 'branch') {
+          $rate = [double]$coverage."$metric-rate"
+          Write-Host "$metric coverage: $([math]::Round($rate * 100, 2))%"
+          if ($rate -lt 0.9) { throw "$metric coverage $([math]::Round($rate * 100, 2))% is below 90%." }
+        }
+
+    - name: Complete Sonar analysis
+      if: inputs.sonar-organization != ''
+      shell: pwsh
+      env:
+        SONAR_TOKEN: ${{ inputs.sonar-token }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        dotnet sonarscanner end "/d:sonar.token=$env:SONAR_TOKEN"

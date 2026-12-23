@@ -1,0 +1,47 @@
+name: Bug report
+description: Dolby Vision mode did not switch, or switched when it should not have.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: doviswitch doctor output
+      description: Run `doviswitch doctor` and paste the full output.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: player
+    attributes:
+      label: Player or browser
+      placeholder: Media Player 11.2508, Microsoft Edge 142 (Netflix)
+    validations:
+      required: true
+  - type: input
+    id: monitors
+    attributes:
+      label: Monitors
+      placeholder: LG C3 (HDMI, Dolby Vision) + Dell U2723QE (DisplayPort, SDR)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DoviSwitch version and Windows build
+      description: The version from Settings > Apps > Installed apps (or the release zip name), and the build from `winver`.
+      placeholder: 1.2.0 on Windows 11 build 26200
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log excerpt
+      description: The lines around the problem from `%APPDATA%\DoviSwitch\doviswitch.log`.
+      render: text
