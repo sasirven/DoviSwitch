@@ -71,7 +71,26 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}
           persist-credentials: false
+      - name: Enforce semi-linear PR history
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if git rev-parse --verify --quiet HEAD^2 >/dev/null; then
+            range='HEAD^1..HEAD^2'
+          else
+            range="$BASE_SHA..$HEAD_SHA"
+          fi
+          merges="$(git rev-list --merges --count "$range")"
+          if [[ "$merges" -gt 0 ]]; then
+            echo "::error::Pull request branch contains $merges merge commit(s); rebase onto the base branch instead."
+            exit 1
+          fi
       - name: actionlint
         uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
         with:
