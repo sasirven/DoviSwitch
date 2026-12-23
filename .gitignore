@@ -4,6 +4,7 @@
 artifacts/
 TestResults/
 coverage/
+.sonarqube/
 *.trx
 *.coverage
 *.coveragexml
