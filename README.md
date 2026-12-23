@@ -1,6 +1,8 @@
 # DoviSwitch
 
 [![CI](https://github.com/sasirven/DoviSwitch/actions/workflows/ci.yml/badge.svg)](https://github.com/sasirven/DoviSwitch/actions/workflows/ci.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=sasirven_DoviSwitch&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=sasirven_DoviSwitch)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=sasirven_DoviSwitch&metric=coverage)](https://sonarcloud.io/summary/new_code?id=sasirven_DoviSwitch)
 [![CodeQL](https://github.com/sasirven/DoviSwitch/actions/workflows/codeql.yml/badge.svg)](https://github.com/sasirven/DoviSwitch/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/sasirven/DoviSwitch/badge)](https://scorecard.dev/viewer/?uri=github.com/sasirven/DoviSwitch)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)

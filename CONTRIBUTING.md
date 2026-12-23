@@ -109,7 +109,8 @@ Beyond what the analyzers enforce, the code follows *Clean Code*. Reviewers chec
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | Pull requests, push to `main`, manual dispatch | PRs run format, build, tests with the 90% coverage gate, optional SonarQube Cloud analysis (internal PRs), Native AOT publish, workflow/script linting (actionlint, zizmor, PSScriptAnalyzer), and dependency review; pushes to `main` run build, tests, coverage, and SonarQube Cloud before Commitizen version tagging |
+| `ci.yml` | Pull requests, push to `main`, manual dispatch | PRs run format, build, tests with the 90% coverage gate, optional SonarQube Cloud analysis (internal PRs), Native AOT publish, workflow/script linting (actionlint, zizmor, PSScriptAnalyzer), and dependency review; pushes to `main` run build, tests, coverage, and SonarQube Cloud |
+| `bump.yml` | Manual dispatch (`main` only) | Runs Commitizen (with optional dry run, increment override, or prerelease) and pushes the `bump(release):` commit and annotated `v*` tag using the release GitHub App |
 | `release.yml` | Push of a `v*` tag | Publishes Native AOT binary (without NuGet cache), packages zip, Inno Setup installer, and SHA256 checksums, then attests provenance, creates the GitHub release, and submits stable releases to WinGet |
 | `sonar-fork.yml` | Manual dispatch (`main` only) | Validates an open fork PR, requires approval via the `sonar-fork-review` environment, verifies the checked-out commit matches the reviewed SHA, and runs SonarQube Cloud analysis |
 | `codeql.yml` | Push to `main`, pull requests, weekly, manual | CodeQL security analysis of the C# code and the workflows |
